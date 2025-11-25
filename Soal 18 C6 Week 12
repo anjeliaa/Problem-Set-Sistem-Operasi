@@ -1,0 +1,18 @@
+LARGE_THRESHOLD = 64*1024 # 64 KB
+ HIGH_FREQ = 1000 # ops/s
+ STRICT_LATENCY = 5 # ms
+ HIGH_CPU_LOAD = 80 # percent
+ if data_size_bytes >= LARGE_THRESHOLD:
+ return "DMA"
+ if freq_per_s >= HIGH_FREQ and latency_deadline_ms <= STRICT_LATENCY:
+ if cpu_load_percent < HIGH_CPU_LOAD:
+ return "Polling"
+ else:
+ return "Interrupt" # avoid extra CPU if overloaded
+ if freq_per_s < HIGH_FREQ and latency_deadline_ms > STRICT_LATENCY:
+ return "Interrupt"
+ if cpu_load_percent >= HIGH_CPU_LOAD and data_size_bytes <
+LARGE_THRESHOLD:
+ return "Interrupt"
+ # fallback
+ return "Interrupt"
