@@ -1,0 +1,42 @@
+initialize RJB = initial_playout_ms
+min_RJB = 40
+max_RJB = 180
+loop every 10 ms:
+ measure = get_network_stats() # jitter_ms, loss_pct, rtt_ms, bandwidth
+ # Adaptive buffer sizing
+ if measure.jitter_ms > jitter_high_threshold or measure.loss_pct >
+loss_high_threshold:
+ RJB = min(RJB + 20, max_RJB)
+ elif measure.jitter_ms < jitter_low_threshold and measure.loss_pct <
+loss_low_threshold:
+ RJB = max(RJB - 10, min_RJB)
+ # Ensure E2E latency budget
+ e2e_estimated = encode_decode_time + network_rtt_estimate/2 + RJB
+ if e2e_estimated > 200:
+ # try reduce encoding latency or lower RJB if possible
+ RJB = max(RJB - 10, min_RJB)
+# On packet arrival:
+on_packet(pkt):
+ insert_into_receive_buffer(pkt.sequence, pkt.timestamp)
+ if pkt.is_redundant_or_fec:
+ apply_fec_recovery()
+# Playout thread:
+every frame_interval:
+ seq = next_expected_sequence()
+ if receive_buffer.has(seq):
+ frame = receive_buffer.get(seq)
+ decode_and_play(frame)
+ else:
+ # missing packet
+ if can_recover_with_fec(seq):
+ frame = recovered_frame
+ decode_and_play(frame)
+ elif rtt_ms < retransmit_threshold and retransmission_allowed:
+ request_retransmit(seq)
+ wait small time
+ if received:
+ decode_and_play(received_frame)
+ else:
+ conceal_and_play(seq)
+ else:
+ conceal_and_play(seq)
