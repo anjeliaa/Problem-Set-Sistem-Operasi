@@ -1,0 +1,46 @@
+# Struktur data
+antrian = {
+ "KRITIS": min_heap_deadline(),
+ "TINGGI": min_heap_deadline(),
+ "SEDANG": min_heap_deadline(),
+ "RENDAH": FIFO_dengan_aging()
+}
+BATAS_AGING = 100 # dalam ms
+fungsi submit_request(sensor_id, prioritas, deadline):
+ antrian[prioritas].push((deadline, request))
+fungsi scheduler_loop():
+ selama true:
+ # 1. Proses prioritas KRITIS
+ jika antrian["KRITIS"] tidak kosong:
+ req = antrian["KRITIS"].pop_deadline_terdekat()
+ jalankan(req)
+ lanjut
+
+ # 2. Proses prioritas TINGGI
+ jika antrian["TINGGI"] tidak kosong:
+ req = antrian["TINGGI"].pop_deadline_terdekat()
+ jalankan(req)
+ lanjut
+
+ # 3. Aging untuk prioritas RENDAH
+ jika antrian["RENDAH"] tidak kosong:
+ req_low = antrian["RENDAH"].peek()
+ jika req_low.waktu_menunggu() >= BATAS_AGING:
+ req = antrian["RENDAH"].pop()
+ antrian["SEDANG"].push(req)
+ lanjut
+
+ # 4. Proses prioritas SEDANG
+ jika antrian["SEDANG"] tidak kosong:
+ req = antrian["SEDANG"].pop_deadline_terdekat()
+ jalankan(req)
+ lanjut
+
+ # 5. Proses prioritas RENDAH
+ jika antrian["RENDAH"] tidak kosong:
+ req = antrian["RENDAH"].pop()
+ jalankan(req)
+ lanjut
+
+ # 6. Jika tidak ada request
+ idle_wait()
